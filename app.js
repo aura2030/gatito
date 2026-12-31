@@ -7,7 +7,8 @@ const byName=new Map(characters.map(c=>[c.name,c]));
 const arcsById=new Map(playlists.map(p=>[p.id,p]));
 function visual(c){return c.portrait?{src:c.portrait,label:"",kind:"portrait"}:c.referencePortrait?{src:c.referencePortrait,label:"",kind:"reference"}:c.scene?{src:c.scene,label:"",kind:"reference"}:{src:null,label:"",kind:"missing"};}
 function art(c,dialog=false){const v=visual(c);const alt=v.kind==="portrait"?"Retrato individual de "+c.name:"Imagem de "+c.name;return v.src?`<img src="${esc(v.src)}" alt="${esc(alt)}" loading="lazy" onerror="this.hidden=true;this.parentNode.insertAdjacentHTML('beforeend','<span class=initial>${esc(c.name[0])}</span>')">`:`<span class="initial">${esc(c.name[0])}</span>`;}
-let activeFilter="all";
+let activeFilter="all",castExpanded=false;
+const CAST_PREVIEW=12;
 const mainCast=["Gatito","Kael","Kuro","Yoru","Lian"];
 const rank=c=>c.unnamed?100:mainCast.includes(c.name)?mainCast.indexOf(c.name):10;
 const ordered=[...characters].sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,"pt-BR"));
@@ -17,13 +18,16 @@ function renderCast(){
  const query=slug(rawQuery);
  const codeQuery=rawQuery.match(/^#?\s*(\d+)$/);
  const filtered=ordered.filter(c=>(codeQuery?c.code===Number(codeQuery[1]):!query||slug([c.name,c.code,c.type,c.category,c.origem,c.nacionalidade,c.funcao,c.associated.join(" "),c.arcs.map(a=>arcsById.get(a).title).join(" ")].join(" ")).includes(query))&&(activeFilter==="all"||activeFilter==="arc"&&(c.arcs.length||c.chapterRefs.length)||activeFilter==="baby"&&c.role==="Filhote"||activeFilter==="human"&&c.type==="Humano"||activeFilter==="pet"&&c.type!=="Humano"));
- $("#cast-grid").innerHTML=filtered.map(c=>`<article class="character" id="${cardId(c.name)}" style="--card-color:${c.color}" tabindex="-1"><div class="card-art ${visual(c).kind}">${art(c)}</div><div class="card-content"><h3>${esc(c.name)} ${characterCode(c)}</h3><p class="type">${esc(c.type)}</p><div class="association">${c.spoiler?"História com spoilers":c.relationships.length?esc(c.relationships[0][1]+": "+c.relationships[0][0]):c.associated.length?"Em capítulos com "+esc(c.associated.slice(0,2).join(", ")):esc(c.funcao||c.category||c.role)}</div><div class="card-actions"><button class="card-btn" data-open="${esc(c.name)}">Ver ficha</button><button class="gallery-btn" data-gallery="${esc(c.name)}" aria-label="Abrir galeria de ${esc(c.name)}">${galleryIcon}<span>Galeria</span></button></div></div></article>`).join("");
+ const compact=activeFilter==="all"&&!query&&!codeQuery;
+ const shown=compact&&!castExpanded?filtered.slice(0,CAST_PREVIEW):filtered;
+ $("#cast-more").hidden=!compact;$("#cast-more").textContent=castExpanded?"Mostrar menos":"Ver todos os "+filtered.length+" personagens";$("#cast-more").setAttribute("aria-expanded",castExpanded);
+ $("#cast-grid").innerHTML=shown.map(c=>`<article class="character" id="${cardId(c.name)}" style="--card-color:${c.color}" tabindex="-1"><div class="card-art ${visual(c).kind}">${art(c)}</div><div class="card-content"><h3>${esc(c.name)} ${characterCode(c)}</h3><p class="type">${esc(c.type)}</p><div class="association">${c.spoiler?"História com spoilers":c.relationships.length?esc(c.relationships[0][1]+": "+c.relationships[0][0]):c.associated.length?"Em capítulos com "+esc(c.associated.slice(0,2).join(", ")):esc(c.funcao||c.category||c.role)}</div><div class="card-actions"><button class="card-btn" data-open="${esc(c.name)}">Ver ficha</button><button class="gallery-btn" data-gallery="${esc(c.name)}" aria-label="Abrir galeria de ${esc(c.name)}">${galleryIcon}<span>Galeria</span></button></div></div></article>`).join("");
  $("#results-count").textContent=filtered.length+" "+(filtered.length===1?"ficha":"fichas");$("#empty-state").hidden=filtered.length>0;
  document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openProfile(b.dataset.open)));
  document.querySelectorAll("[data-gallery]").forEach(b=>b.addEventListener("click",()=>openGallery(b.dataset.gallery)));
 }
 function selectFilter(value){activeFilter=value;document.querySelectorAll("[data-filter]").forEach(b=>{b.classList.toggle("active",b.dataset.filter===value);b.setAttribute("aria-pressed",b.dataset.filter===value?"true":"false")});renderCast()}
-function goToCharacter(name){if(!byName.has(name))return;hideTip();$("#search").value="";selectFilter("all");let el=document.getElementById(cardId(name));if(!el)return;document.querySelectorAll(".highlighted").forEach(x=>x.classList.remove("highlighted"));el.classList.add("highlighted");el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});el.focus({preventScroll:true});history.replaceState(null,"","#"+cardId(name));setTimeout(()=>el.classList.remove("highlighted"),3000)}
+function goToCharacter(name){if(!byName.has(name))return;hideTip();$("#search").value="";castExpanded=true;selectFilter("all");let el=document.getElementById(cardId(name));if(!el)return;document.querySelectorAll(".highlighted").forEach(x=>x.classList.remove("highlighted"));el.classList.add("highlighted");el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});el.focus({preventScroll:true});history.replaceState(null,"","#"+cardId(name));setTimeout(()=>el.classList.remove("highlighted"),3000)}
 function profileGallery(c){
  const items=c.gallery||[];
  return `<details class="profile-gallery"><summary>Galeria <span class="profile-gallery-count">(${items.length})</span></summary>${items.length?`<div class="profile-gallery-grid">${items.map((item,i)=>`<button type="button" class="profile-gallery-item" data-profile-gallery-index="${i}" aria-label="Abrir imagem: ${esc(item.label)}"><img src="${esc(item.src)}" alt="" loading="lazy"><span>${esc(item.label)}</span></button>`).join("")}</div>`:'<p class="profile-gallery-empty">Galeria sem imagens.</p>'}</details>`;
@@ -75,6 +79,11 @@ $("#arc-grid").innerHTML=playlists.map(p=>`<a class="arc" href="${p.url}" target
 $("#timeline").innerHTML=episodes.map(e=>`<article class="episode"><span class="ep">EP ${e.number} · ${esc(e.arc)}</span><a target="_blank" rel="noopener" href="https://www.youtube.com/shorts/${e.video}">${esc(e.title)}</a><p>${esc(e.note)}</p></article>`).join("");
 $("#observations").innerHTML=observations.map(o=>`<article class="observation"><a target="_blank" rel="noopener" href="https://www.youtube.com/shorts/${o.video}">${esc(o.title)}</a><p>${esc(o.text)}</p></article>`).join("");
 $("#highlights").innerHTML=highlights.map(([n,id])=>`<a href="https://www.instagram.com/stories/highlights/${id}/" target="_blank" rel="noopener">${esc(n)}</a>`).join("");
-$("#story-index").innerHTML=[...document.querySelectorAll(".story h3")].map(h=>{h.id=slug(h.textContent);return `<a href="#${h.id}">${esc(h.textContent)}</a>`}).join("");
+$("#story-index").innerHTML=[...document.querySelectorAll(".chapter")].map(d=>{const t=d.querySelector("h3").textContent;d.id=slug(t);return `<a href="#${d.id}">${esc(t)}</a>`}).join("");
+document.querySelectorAll("#story-index a").forEach(l=>l.addEventListener("click",()=>{document.querySelector(l.getAttribute("href")).open=true}));
+$("#cast-more").addEventListener("click",()=>{castExpanded=!castExpanded;renderCast();if(!castExpanded)$("#elenco").scrollIntoView()});
+let arcsExpanded=false;
+function renderArcMore(){document.querySelectorAll("#arc-grid .arc").forEach((x,i)=>x.hidden=!arcsExpanded&&i>=9);$("#arc-more").textContent=arcsExpanded?"Mostrar menos":"Ver as "+playlists.length+" playlists";$("#arc-more").setAttribute("aria-expanded",arcsExpanded)}
+renderArcMore();$("#arc-more").addEventListener("click",()=>{arcsExpanded=!arcsExpanded;renderArcMore();if(!arcsExpanded)$("#arcos").scrollIntoView()});
 selectFilter("all");
 if(location.hash.startsWith("#personagem-")){const c=characters.find(c=>"#"+cardId(c.name)===location.hash);if(c)setTimeout(()=>goToCharacter(c.name),150)}
