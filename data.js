@@ -379,10 +379,7 @@ const artSpeciesConfirmed={
  Nick:"Boi", Jhon:"Lobo", Noah:"Cervo", Yuki:"Raposa", Milena:"Gato", Benny:"Coelho",
  Jun:"Panda", Akio:"Pantera-negra", Gaya:"Lobo negro", Luna:"Cão (aparência de rottweiler)"
 };
-const artSpeciesUncertain={
- Boss:"Leão-negro", Luana:"Gato preto", Suki:"Rato", Mathias:"Dragão", Daniel:"Raposa",
- Davi:"Raposa", Akira:"Canídeo branco, lobo ou raposa"
-};
+const artSpeciesUncertain={};
 const artAppearance={
  Kuro:"Cabelo escuro, orelhas de lobo e coleira preta com spikes.",
  Lian:"Cabelo loiro claro, orelhas de leão, óculos redondos e cauda de leão.",
@@ -438,6 +435,38 @@ for(const [name,[before,after]] of Object.entries(artTextCorrections)){
  const c=characters.find(p=>p.name===name);
  if(c&&!c.creatorConfirmed&&c.description?.includes(before))c.description=c.description.replace(before,after);
 }
+// Espécies atribuídas pela aparência a pedido de Bruno (30/12/2026); sujeitas a revisão.
+const humansByLook=["Alex","Caio","Carlos","Ciel","Erick","Gonder","Heitor","Itsuki","Lucas","Maia","Marcos","Maria","Max","Michael","Noz","Rafael","Irmão de Kael","Pai de Itsuki"];
+const petsByLook={
+ Akira:"Raposa branca", Boss:"Leão-negro", Daniel:"Raposa", Davi:"Raposa", Ian:"Cão (golden retriever)", Kaiju:"Cobra",
+ Liam:"Leão", Luana:"Gato preto", Mathias:"Dragão", Mel:"Gato", Nilo:"Ornitorrinco", Ravi:"Tigre", Ryu:"Lobo negro",
+ Suki:"Rato", Toshi:"Urso-polar", Zion:"Raposa-vermelha"
+};
+const lookSource="Espécie atribuída pela aparência; sujeita a revisão";
+const lookTextFixes={
+ Liam:["A base preliminar o associa a um leão; a espécie, idade, história","A idade, a história"],
+ Maria:["história, idade, espécie e vínculos","história, idade e vínculos"],
+ Luana:["A espécie, a idade e sua","A idade e sua"],
+ Itsuki:["história, espécie e idade exata","história e idade exata"],
+ Rafael:["Espécie, relação com Kuro e retrato individual","A relação com Kuro e o retrato individual"],
+ Lucas:["Sua relação com Yoru e sua espécie não podem ser determinadas","Sua relação com Yoru não pode ser determinada"],
+ Alex:["idade exata, espécie e trajetória","idade exata e trajetória"],
+ Akira:["Sua espécie exata, idade e trajetória","Sua idade e trajetória"]
+};
+for(const c of characters){
+ const human=humansByLook.includes(c.name);
+ const species=human?"Humano":petsByLook[c.name];
+ if(species){
+   c.type=c.especie=species;
+   c.speciesSource=lookSource;
+   if(human)c.category="Humano";
+   if(!c.creatorConfirmed)c.status="Espécie atribuída pela aparência";
+   appendEvidence(c,lookSource);
+ }
+ if(c.type!=="Humano"&&c.category==="A confirmar")c.category="Pet";
+ const fix=lookTextFixes[c.name];
+ if(fix&&c.description?.includes(fix[0]))c.description=c.description.replace(fix[0],fix[1]);
+}
 // Substitui apenas as biografias automáticas, usando os próprios campos da ficha.
 const genericBioSentence="Sua ficha individual e seus vínculos afetivos serão completados após confirmação.";
 for(const c of characters){
@@ -491,4 +520,4 @@ for(const c of characters){
 }
 const highlights=[["Filhotes","18184227319451109"],["Natal","18141791149661214"],["Pets e origens","18081952406422691"],["Pets 😻","18161350249500733"],["Dança","17983023969133486"],["Pets e animais","18105362756298483"],["Gatito","17894214732333468"],["Meus filhos","18042759002530407"],["Elenco","18352571485241869"],["Fofos","17888910978446190"]];
 const sourceInfo={title:"Gatito",creator:"Jane Rock",language:"pt-BR",updated:"2026-12-30",scope:"Catálogo em atualização baseado no relato da criadora de 30/12/2026, nas playlists e títulos públicos do YouTube, no perfil público do Instagram, no TikTok e na bíblia narrativa fornecida. Não é uma revisão integral de todos os vídeos.",rules:["Não invente fatos, casais, parentescos, idades, espécies ou acontecimentos.","O relato direto da criadora tem prioridade sobre a bíblia preliminar e interpretações de títulos.","A turma principal é adulta, apesar da aparência juvenil dos pets; Gatito tem 72 anos. Filhotes são crianças e devem ser tratados como tais.","Uma playlist conjunta confirma um arco, não necessariamente um casal.","O título de uma pergunta não confirma a resposta.","Interprete cada personagem apenas com fatos confirmados e preserve os limites de idade.","Quando não souber, declare que precisa de confirmação de Jane Rock.","Evite revelar o passado do laboratório e antagonistas sem avisar que há spoilers. A lista exata de segredos que Gatito não pode revelar ainda não foi definida pela criadora.","Mantenha o estilo anime delicado, suas características visuais e a continuidade narrativa."],social:{instagram:"https://www.instagram.com/gatito.anime/",youtube:"https://www.youtube.com/@gatito.animes",tiktok:"https://www.tiktok.com/@gatito.anime"}};
-const knowledge={...sourceInfo,officialPetCardsSource:officialPetCards.fonte,identityNotes:["Lian e Liam são personagens diferentes; não mescle suas fichas.","O código numérico é identificador estável de cada ficha. Nunca renumere os códigos existentes.", "As espécies identificadas pela arte oficial do Instagram são identificações visuais; as que trazem (a confirmar) são hipóteses, não fatos confirmados. Preserve a distinção em respostas."],characters,playlists,episodes,observations,chapterRefs,creatorCanon:{source:creatorSource,premise:"Kael é militar humano, recebe Gatito (pet de combate) por engano em uma caixa de madeira; decide permanecer com ele. O casal principal é Kael e Gatito.",petOrigin:"O pai de Itsuki criou os pets em laboratório. Gonder financia pesquisas de Itsuki para usar pets de combate em guerras de outros países.",lifespan:"Pets vivem mais que humanos, mantendo aparência juvenil. Gatito tem 72 anos; elenco principal adulto, com filhotes tratados separadamente.",community:"A criadora informa que os personagens além de Kael e Gatito foram criados por fãs, que podem solicitar seus personagens.",mainCast:["Gatito","Kael","Kuro","Yoru","Lian"],spoilerPolicy:"Ainda não definida em detalhe; pedir autorização antes de revelar enredo avançado."},unknowns:["Idades exatas além de Gatito, aniversários, alturas, poderes e origens individuais ainda não documentadas nos cards oficiais.","Demais relações, afeições e rivalidades, além das confirmadas: casal Kael/Gatito, amizade Gatito/Yoru, rivalidade Gatito/Kuro, pais Yoru/Wey e filho Théo.","Nome do pai de Itsuki, nome do irmão de Kael e seu eventual vínculo com personagens já catalogados.","Sentido de primeiro pet atribuído a Yoru e spoilers que a criadora deseja preservar.","Confirmar se Maria e Maia, Jhon e John, Wey e Way são nomes diferentes ou variantes.","Confirmar o nome dos filhotes de Ravi e Mochi, do bebê de Léo e dos gêmeos de tigre rosa.","Confirmar se Pochi é nome escolhido e se há participações externas."]};
+const knowledge={...sourceInfo,officialPetCardsSource:officialPetCards.fonte,identityNotes:["Lian e Liam são personagens diferentes; não mescle suas fichas.","O código numérico é identificador estável de cada ficha. Nunca renumere os códigos existentes.", "As espécies identificadas pela arte oficial do Instagram são identificações visuais; as que trazem (a confirmar) são hipóteses, não fatos confirmados. Preserve a distinção em respostas.","Espécies com a fonte Espécie atribuída pela aparência são palpites visuais, sujeitos a revisão."],characters,playlists,episodes,observations,chapterRefs,creatorCanon:{source:creatorSource,premise:"Kael é militar humano, recebe Gatito (pet de combate) por engano em uma caixa de madeira; decide permanecer com ele. O casal principal é Kael e Gatito.",petOrigin:"O pai de Itsuki criou os pets em laboratório. Gonder financia pesquisas de Itsuki para usar pets de combate em guerras de outros países.",lifespan:"Pets vivem mais que humanos, mantendo aparência juvenil. Gatito tem 72 anos; elenco principal adulto, com filhotes tratados separadamente.",community:"A criadora informa que os personagens além de Kael e Gatito foram criados por fãs, que podem solicitar seus personagens.",mainCast:["Gatito","Kael","Kuro","Yoru","Lian"],spoilerPolicy:"Ainda não definida em detalhe; pedir autorização antes de revelar enredo avançado."},unknowns:["Idades exatas além de Gatito, aniversários, alturas, poderes e origens individuais ainda não documentadas nos cards oficiais.","Demais relações, afeições e rivalidades, além das confirmadas: casal Kael/Gatito, amizade Gatito/Yoru, rivalidade Gatito/Kuro, pais Yoru/Wey e filho Théo.","Nome do pai de Itsuki, nome do irmão de Kael e seu eventual vínculo com personagens já catalogados.","Sentido de primeiro pet atribuído a Yoru e spoilers que a criadora deseja preservar.","Confirmar se Maria e Maia, Jhon e John, Wey e Way são nomes diferentes ou variantes.","Confirmar o nome dos filhotes de Ravi e Mochi, do bebê de Léo e dos gêmeos de tigre rosa.","Confirmar se Pochi é nome escolhido e se há participações externas."]};
